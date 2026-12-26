@@ -49,6 +49,9 @@ class MaintenanceCategorySplitSpec : AutoMigrationSpec {
                 "Timing chain & water pump inspection",
                 "Timing belt kit & water pump",
                 "Water pump & thermostat housing check",
+                "Throttle body & PCV valve cleaning",
+                "Valve clearance check (3A92)",
+                "Intake valves carbon & PCV check",
             ),
             "BODY" to listOf(
                 "Rust prevention",
@@ -68,6 +71,9 @@ class MaintenanceCategorySplitSpec : AutoMigrationSpec {
                 "Chassis & Steering Greasing",
                 "Suspension, bushings & ball joints check",
                 "Suspension, bushings & turbo check",
+            ),
+            "HVAC" to listOf(
+                "A/C system & radiator cooling check",
             ),
         )
     }

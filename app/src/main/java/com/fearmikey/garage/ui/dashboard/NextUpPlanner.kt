@@ -150,6 +150,7 @@ object NextUpPlanner {
         return lower.contains("engine oil") ||
             lower.contains("timing") ||
             lower.contains("water pump") ||
+            lower.contains("coolant") ||
             lower.contains("brake fluid") ||
             lower.contains("brake pad") ||
             lower.contains("visite technique") ||

@@ -47,23 +47,26 @@ class FleetScheduleTest {
 
         val byName = suggestions.associateBy { it.rule.taskName }
         assertEquals(suggestions.size, byName.size)
-        assertEquals(20, suggestions.size)
+        assertEquals(23, suggestions.size)
 
         fun kmInterval(task: String): Int =
             UnitConverter.displayDistanceValue(byName.getValue(task).rule.intervalMiles!!, UnitSystem.METRIC)
 
-        assertEquals(10_000, kmInterval("Engine oil change"))
-        assertEquals(20_000, kmInterval("Engine air filter replacement"))
+        assertEquals(8_000, kmInterval("Engine oil change"))
+        assertEquals(15_000, kmInterval("Engine air filter replacement"))
         assertEquals(15_000, kmInterval("Cabin air filter replacement"))
-        assertEquals(40_000, kmInterval("Spark plug replacement"))
+        assertEquals(60_000, kmInterval("Spark plug replacement"))
+        assertEquals(40_000, kmInterval("Throttle body & PCV valve cleaning"))
+        assertEquals(90_000, kmInterval("Valve clearance check (3A92)"))
         assertEquals(100_000, kmInterval("Timing chain & water pump inspection"))
         assertEquals(60_000, kmInterval("Serpentine belt replacement"))
         assertEquals(40_000, kmInterval("Brake pad replacement"))
-        assertEquals(60_000, kmInterval("Rear brake drums & shoes inspection"))
-        assertEquals(40_000, kmInterval("Brake fluid flush"))
+        assertEquals(50_000, kmInterval("Rear brake drums & shoes inspection"))
+        assertEquals(30_000, kmInterval("Brake fluid flush"))
         assertEquals(60_000, kmInterval("Manual gearbox oil change"))
         assertEquals(80_000, kmInterval("Clutch & release bearing inspection"))
         assertEquals(60_000, kmInterval("Coolant flush"))
+        assertEquals(40_000, kmInterval("A/C system & radiator cooling check"))
         assertEquals(80_000, kmInterval("Fuel filter / strainer service"))
         assertEquals(12, byName.getValue("Technical inspection (Visite technique)").rule.intervalMonths)
         assertEquals(12, byName.getValue("Insurance & Vignette renewal").rule.intervalMonths)
@@ -80,25 +83,27 @@ class FleetScheduleTest {
 
         val byName = suggestions.associateBy { it.rule.taskName }
         assertEquals(suggestions.size, byName.size)
-        assertEquals(20, suggestions.size)
+        assertEquals(22, suggestions.size)
 
         fun kmInterval(task: String): Int =
             UnitConverter.displayDistanceValue(byName.getValue(task).rule.intervalMiles!!, UnitSystem.METRIC)
 
-        assertEquals(10_000, kmInterval("Engine oil change"))
-        assertEquals(30_000, kmInterval("Engine air filter replacement"))
-        assertEquals(20_000, kmInterval("Cabin air filter replacement"))
-        assertEquals(60_000, kmInterval("Spark plug replacement"))
-        assertEquals(120_000, kmInterval("Timing belt kit & water pump"))
+        assertEquals(8_000, kmInterval("Engine oil change"))
+        assertEquals(20_000, kmInterval("Engine air filter replacement"))
+        assertEquals(15_000, kmInterval("Cabin air filter replacement"))
+        assertEquals(50_000, kmInterval("Spark plug replacement"))
+        assertEquals(100_000, kmInterval("Timing belt kit & water pump"))
         assertEquals(60, byName.getValue("Timing belt kit & water pump").rule.intervalMonths)
-        assertEquals(60_000, kmInterval("Water pump & thermostat housing check"))
-        assertEquals(90_000, kmInterval("Serpentine belt replacement"))
+        assertEquals(50_000, kmInterval("Water pump & thermostat housing check"))
+        assertEquals(80_000, kmInterval("Intake valves carbon & PCV check"))
+        assertEquals(80_000, kmInterval("Serpentine belt replacement"))
         assertEquals(45_000, kmInterval("Brake pad replacement"))
         assertEquals(60_000, kmInterval("Rear brake pads & discs"))
-        assertEquals(40_000, kmInterval("Brake fluid flush"))
+        assertEquals(30_000, kmInterval("Brake fluid flush"))
         assertEquals(60_000, kmInterval("Manual gearbox oil change"))
         assertEquals(80_000, kmInterval("Clutch & hydraulic fluid check"))
-        assertEquals(80_000, kmInterval("Coolant flush"))
+        assertEquals(60_000, kmInterval("Coolant flush"))
+        assertEquals(40_000, kmInterval("A/C system & radiator cooling check"))
         assertEquals(12, byName.getValue("Technical inspection (Visite technique)").rule.intervalMonths)
     }
 
