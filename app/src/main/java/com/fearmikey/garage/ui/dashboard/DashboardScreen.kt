@@ -135,6 +135,7 @@ fun DashboardScreen(
 ) {
     val vehicles by viewModel.vehicles.collectAsStateWithLifecycle()
     val fleetSummary by viewModel.fleetSummary.collectAsStateWithLifecycle()
+    val nextUpItems by viewModel.nextUpItems.collectAsStateWithLifecycle()
     val unitSystem by viewModel.unitSystem.collectAsStateWithLifecycle()
     val affiliateLinksEnabled by viewModel.affiliateLinksEnabled.collectAsStateWithLifecycle()
     val showFuelTrendGraph by viewModel.showFuelTrendGraph.collectAsStateWithLifecycle()
@@ -146,6 +147,7 @@ fun DashboardScreen(
         initialTab = initialTab,
         vehicles = vehicles,
         fleetSummary = fleetSummary,
+        nextUpItems = nextUpItems,
         unitSystem = unitSystem,
         affiliateLinksEnabled = affiliateLinksEnabled,
         showFuelTrendGraph = showFuelTrendGraph,
@@ -171,6 +173,7 @@ private fun DashboardContent(
     initialTab: Int,
     vehicles: List<VehicleListItem>,
     fleetSummary: FleetSummary,
+    nextUpItems: List<NextUpItem> = emptyList(),
     unitSystem: UnitSystem,
     affiliateLinksEnabled: Boolean,
     showFuelTrendGraph: Boolean,
@@ -241,7 +244,7 @@ private fun DashboardContent(
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text(stringResource(com.fearmikey.garage.R.string.tab_drivers_license)) },
+                    text = { Text("Next Up") },
                 )
                 if (affiliateLinksEnabled) {
                     Tab(
@@ -318,11 +321,11 @@ private fun DashboardContent(
                         }
                     }
                     1 -> {
-                        DriversLicenseTab(
-                            state = driversLicenseState,
-                            imageFileProvider = imageFileProvider,
-                            onSaveDriversLicense = onSaveDriversLicense,
-                            onDeleteDriversLicense = onDeleteDriversLicense,
+                        NextUpTab(
+                            items = nextUpItems,
+                            vehicles = vehicles.map { it.vehicle },
+                            unitSystem = unitSystem,
+                            onOpenItem = { vehicleId, tab -> onOpenVehicle(vehicleId, tab, false) },
                         )
                     }
                     2 -> {

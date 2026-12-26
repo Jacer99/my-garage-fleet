@@ -61,6 +61,7 @@ data class VehicleListItem(
     val overdueReminderCount: Int = 0,
     val upcomingReminderCount: Int = 0,
     val fuelEntries: List<FuelEconomyEntry> = emptyList(),
+    val nextUpItems: List<NextUpItem> = emptyList(),
 )
 
 data class DriversLicenseState(
@@ -207,22 +208,41 @@ class DashboardViewModel @Inject constructor(
                                 if (file.exists()) Pair(file, photo.offsetY) else null
                             }
 
+                            val knownMileage = OdometerReadings.knownMileage(mileage, vehicle.initialMileage)
+                            val vehicleNextUp = suggestions.map { suggestion ->
+                                NextUpPlanner.fromSuggestion(
+                                    vehicle = vehicle,
+                                    latestMileage = knownMileage,
+                                    suggestion = suggestion,
+                                )
+                            } + docReminders.map { doc ->
+                                NextUpPlanner.fromDocument(
+                                    vehicle = vehicle,
+                                    doc = doc,
+                                )
+                            }
+
                             VehicleListItem(
                                 vehicle = vehicle,
                                 // No records yet: show the initial mileage instead of "No mileage".
-                                latestMileage = OdometerReadings.knownMileage(mileage, vehicle.initialMileage),
+                                latestMileage = knownMileage,
                                 imageFile = imageFiles.firstOrNull()?.first,
                                 imageFiles = imageFiles,
                                 avgMpg = avgMpg,
                                 overdueReminderCount = overdueCount,
                                 upcomingReminderCount = upcomingCount,
                                 fuelEntries = fuelEntries,
+                                nextUpItems = vehicleNextUp,
                             )
                         }
                     }
                 ) { items -> items.toList() }
             }
         }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val nextUpItems: StateFlow<List<NextUpItem>> = vehicles
+        .map { items -> NextUpPlanner.sort(items.flatMap { it.nextUpItems }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val fleetSummary: StateFlow<FleetSummary> = vehicles
