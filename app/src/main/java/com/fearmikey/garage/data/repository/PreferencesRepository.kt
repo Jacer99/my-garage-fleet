@@ -137,6 +137,9 @@ interface PreferencesRepository {
         imageFront: String?,
         imageBack: String?,
     ) {}
+    val defaultFleetSeeded: Flow<Boolean>
+        get() = flowOf(false)
+    suspend fun setDefaultFleetSeeded(seeded: Boolean) {}
     /** Saves the preferred OBD2 adapter; pass null to clear it. */
     suspend fun setSavedObdAdapter(config: ObdAdapterConfig?) {}
 }
@@ -316,6 +319,12 @@ class PreferencesRepositoryImpl(private val preferencesManager: PreferencesManag
 
     override suspend fun setSavedObdAdapter(config: ObdAdapterConfig?) {
         preferencesManager.setSavedObdAdapter(config)
+    }
+
+    override val defaultFleetSeeded: Flow<Boolean> = preferencesManager.defaultFleetSeeded
+
+    override suspend fun setDefaultFleetSeeded(seeded: Boolean) {
+        preferencesManager.setDefaultFleetSeeded(seeded)
     }
 
     override fun getTabOrder(vehicleId: Long): Flow<String> = preferencesManager.getTabOrder(vehicleId)

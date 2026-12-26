@@ -297,9 +297,15 @@ private fun MaintenanceSuggestionsContent(
                 modifier = Modifier
                     .padding(innerPadding)
                     .verticalScrollbar(listState),
-                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = FabListBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = FabListBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (suggestions.isNotEmpty()) {
+                    item(key = "schedule_summary_banner") {
+                        ScheduleSummaryStrip(suggestions = suggestions)
+                    }
+                }
+
                 if (split.standalone.isNotEmpty()) {
                     item(key = "custom_rules_header") {
                         Text(
@@ -364,6 +370,94 @@ private fun MaintenanceSuggestionsContent(
 }
 
 @Composable
+private fun ScheduleSummaryStrip(
+    suggestions: List<MaintenanceSuggestion>,
+    modifier: Modifier = Modifier,
+) {
+    val overdue = suggestions.count { it.status == com.fearmikey.garage.data.repository.ReminderStatus.OVERDUE }
+    val upcoming = suggestions.count { it.status == com.fearmikey.garage.data.repository.ReminderStatus.UPCOMING }
+    val tracked = suggestions.count { !it.neverLogged && it.status == com.fearmikey.garage.data.repository.ReminderStatus.OK }
+    val total = suggestions.size
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ScheduleMetricPill(
+                count = total,
+                label = "Tasks",
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            ScheduleMetricPill(
+                count = overdue,
+                label = stringResource(R.string.status_overdue),
+                containerColor = if (overdue > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = if (overdue > 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            ScheduleMetricPill(
+                count = upcoming,
+                label = stringResource(R.string.status_upcoming),
+                containerColor = if (upcoming > 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = if (upcoming > 0) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            ScheduleMetricPill(
+                count = tracked,
+                label = stringResource(R.string.status_on_track),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScheduleMetricPill(
+    count: Int,
+    label: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.85f),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun CustomMaintenanceRuleRow(
     rule: CustomMaintenanceRule,
     unitSystem: UnitSystem,
@@ -374,18 +468,42 @@ private fun CustomMaintenanceRuleRow(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
         onClick = onEdit,
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(rule.category.label(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(formatTaskName(rule.taskName), style = MaterialTheme.typography.titleMedium)
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    ) {
+                        Text(
+                            rule.category.label(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                    Text(
+                        formatTaskName(rule.taskName),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
 
-                    Text(ruleIntervalText(rule.intervalMiles, rule.intervalMonths, unitSystem), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(ruleIntervalText(rule.intervalMiles, rule.intervalMonths, unitSystem), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
 
                     rule.notes?.let {
-                        Text(scheduleNote(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            scheduleNote(it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                 }
                 Row {
@@ -400,10 +518,10 @@ private fun CustomMaintenanceRuleRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(top = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                Button(onClick = onLogNow) {
+                Button(onClick = onLogNow, shape = CircleShape) {
                     Text(stringResource(R.string.sugg_log_now))
                 }
             }
@@ -425,30 +543,44 @@ private fun MaintenanceSuggestionRow(
     val isCustom = suggestion.rule.isCustom
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
         onClick = onEdit,
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            suggestion.rule.category.label(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        ) {
+                            Text(
+                                suggestion.rule.category.label(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                        }
                         if (isCustom) {
                             Spacer(modifier = Modifier.width(8.dp))
                             CustomRuleBadge()
                         }
                     }
-                    Text(formatTaskName(suggestion.rule.taskName), style = MaterialTheme.typography.titleMedium)
-                    if (isCustom || suggestion.neverLogged) {
-                        Text(
-                            ruleIntervalText(suggestion.rule.intervalMiles, suggestion.rule.intervalMonths, unitSystem),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        formatTaskName(suggestion.rule.taskName),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Text(
+                        ruleIntervalText(suggestion.rule.intervalMiles, suggestion.rule.intervalMonths, unitSystem),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
                 Row {
                     IconButton(onClick = onEdit) {
@@ -478,26 +610,36 @@ private fun MaintenanceSuggestionRow(
                     suggestion.nextDueDate?.let { stringResource(R.string.sugg_due_by, it.toDisplayDate()) },
                 ).joinToString(" · ")
             }
-            Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                details,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
 
             suggestion.rule.notes?.let {
-                Text(scheduleNote(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    scheduleNote(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
 
             StatusAndActions(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(top = 8.dp),
                 status = {
                     if (suggestion.neverLogged) NoRecordChip() else StatusChip(status = suggestion.status)
                 },
                 actions = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onIgnore) {
+                        TextButton(onClick = onIgnore, shape = CircleShape) {
                             Text(stringResource(R.string.sugg_ignore), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Button(onClick = onLogNow) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Button(onClick = onLogNow, shape = CircleShape) {
                             Text(stringResource(R.string.sugg_log_now), maxLines = 1)
                         }
                     }

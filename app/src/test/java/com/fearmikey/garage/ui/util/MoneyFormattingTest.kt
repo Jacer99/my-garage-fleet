@@ -72,10 +72,10 @@ class MoneyFormattingTest {
     }
 
     @Test
-    fun `only those six currencies have the symbol after the amount`() {
+    fun `only those seven currencies have the symbol after the amount`() {
         // formatMoney only gets the symbol, so no other currency may share one of theirs.
         val after = AppCurrency.SUPPORTED_CURRENCIES.filter { AppCurrency.isSymbolAfterAmount(it.symbol) }.map { it.code }
-        assertEquals(setOf("PLN", "CZK", "HUF", "SEK", "NOK", "DKK"), after.toSet())
+        assertEquals(setOf("TND", "PLN", "CZK", "HUF", "SEK", "NOK", "DKK"), after.toSet())
         for (currency in AppCurrency.SUPPORTED_CURRENCIES.filterNot { it.code in after }) {
             val text = formatMoney(138.0, currency.symbol, locale = Locale.US)
             assertEquals("${currency.code}: $text", true, text.startsWith(currency.symbol))

@@ -48,6 +48,9 @@ class GarageApplication : Application(), Configuration.Provider {
     lateinit var tripUnitNormalizer: TripUnitNormalizer
 
     @Inject
+    lateinit var defaultFleetSeeder: com.fearmikey.garage.data.local.DefaultFleetSeeder
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -65,6 +68,7 @@ class GarageApplication : Application(), Configuration.Provider {
         WorkScheduler.triggerImmediateLubeLoggerSync(this)
         // Reading DataStore does disk I/O; don't block cold start on it.
         applicationScope.launch {
+            defaultFleetSeeder.seedIfNeeded()
             // Older trips stored in the unit they were typed in become canonical miles, read in the
             // unit active now (DECISIONS.md D7). Idempotent; also covers a restored older backup.
             tripUnitNormalizer.normalizeLegacyTrips()

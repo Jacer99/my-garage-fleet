@@ -129,10 +129,42 @@ fun GarageNavHost(
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            enterTransition = { fadeIn(tween(300)) + scaleIn(initialScale = 0.92f, animationSpec = tween(300)) },
-            exitTransition = { fadeOut(tween(300)) + scaleOut(targetScale = 0.92f, animationSpec = tween(300)) },
-            popEnterTransition = { fadeIn(tween(300)) + scaleIn(initialScale = 0.92f, animationSpec = tween(300)) },
-            popExitTransition = { fadeOut(tween(300)) + scaleOut(targetScale = 0.92f, animationSpec = tween(300)) },
+            enterTransition = {
+                fadeIn(tween(220)) + scaleIn(
+                    initialScale = 0.94f,
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.78f,
+                        stiffness = 420f,
+                    ),
+                )
+            },
+            exitTransition = {
+                fadeOut(tween(180)) + scaleOut(
+                    targetScale = 0.96f,
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.9f,
+                        stiffness = 500f,
+                    ),
+                )
+            },
+            popEnterTransition = {
+                fadeIn(tween(220)) + scaleIn(
+                    initialScale = 0.94f,
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.78f,
+                        stiffness = 420f,
+                    ),
+                )
+            },
+            popExitTransition = {
+                fadeOut(tween(180)) + scaleOut(
+                    targetScale = 0.96f,
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.9f,
+                        stiffness = 500f,
+                    ),
+                )
+            },
         ) {
             composable(Destinations.STARTUP) {
                 StartupScreen(

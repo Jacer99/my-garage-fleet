@@ -82,6 +82,7 @@ class PreferencesManager(private val context: Context) {
         val SAVED_OBD_DEVICE_TYPE_KEY = stringPreferencesKey("saved_obd_device_type")
         val MILEAGE_REIMBURSEMENT_RATE_KEY = doublePreferencesKey("mileage_reimbursement_rate")
         val DEFAULT_HIDDEN_TABS_KEY = stringPreferencesKey("default_hidden_tabs")
+        val DEFAULT_FLEET_SEEDED_KEY = booleanPreferencesKey("default_fleet_seeded")
 
         const val DEFAULT_MAINTENANCE_MILEAGE_WINDOW = 500
         const val DEFAULT_MAINTENANCE_DAYS_WINDOW = 10
@@ -125,8 +126,8 @@ class PreferencesManager(private val context: Context) {
 
         /** DataStore key and default behind each [SettingsSync] key. */
         private val SHARED: Map<String, Shared<*>> = mapOf(
-            SettingsSync.UNITS to Shared(UNITS_KEY, "imperial"),
-            SettingsSync.CURRENCY to Shared(CURRENCY_KEY, "USD"),
+            SettingsSync.UNITS to Shared(UNITS_KEY, "metric"),
+            SettingsSync.CURRENCY to Shared(CURRENCY_KEY, "TND"),
             SettingsSync.THEME to Shared(THEME_KEY, "system"),
             SettingsSync.INCLUDE_MODS to Shared(INCLUDE_MODS_IN_COST_KEY, false),
             SettingsSync.INCLUDE_PURCHASE to Shared(INCLUDE_PURCHASE_IN_COST_KEY, false),
@@ -136,7 +137,7 @@ class PreferencesManager(private val context: Context) {
             SettingsSync.DOCUMENT_DAYS to Shared(DOCUMENT_EXPIRATION_DAYS_WINDOW_KEY, DEFAULT_DOCUMENT_EXPIRATION_DAYS_WINDOW),
             SettingsSync.HIDDEN_TABS to Shared(DEFAULT_HIDDEN_TABS_KEY, ""),
             SettingsSync.FUEL_TREND to Shared(SHOW_FUEL_TREND_GRAPH_KEY, true),
-            SettingsSync.FLEET_OVERVIEW to Shared(SHOW_FLEET_OVERVIEW_KEY, false),
+            SettingsSync.FLEET_OVERVIEW to Shared(SHOW_FLEET_OVERVIEW_KEY, true),
             SettingsSync.DEFAULT_VEHICLE to Shared(DEFAULT_VEHICLE_ID_KEY, null),
         )
     }
@@ -208,14 +209,14 @@ class PreferencesManager(private val context: Context) {
 
     val unitsType: Flow<String> = context.dataStore.data
         .map { preferences ->
-            preferences[UNITS_KEY] ?: "imperial"
+            preferences[UNITS_KEY] ?: "metric"
         }
 
     val unitSystem: Flow<UnitSystem> = unitsType.map { UnitSystem.fromString(it) }
 
     val currencyCode: Flow<String> = context.dataStore.data
         .map { preferences ->
-            preferences[CURRENCY_KEY] ?: "USD"
+            preferences[CURRENCY_KEY] ?: "TND"
         }
 
     val appCurrency: Flow<AppCurrency> = currencyCode.map { AppCurrency.fromCode(it) }
@@ -247,7 +248,7 @@ class PreferencesManager(private val context: Context) {
 
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data
         .map { preferences ->
-            preferences[ONBOARDING_COMPLETED_KEY] ?: false
+            preferences[ONBOARDING_COMPLETED_KEY] ?: true
         }
 
     val appOpenCount: Flow<Int> = context.dataStore.data
@@ -257,7 +258,7 @@ class PreferencesManager(private val context: Context) {
 
     val buyMeACoffeeDontAskAgain: Flow<Boolean> = context.dataStore.data
         .map { preferences ->
-            preferences[BUY_ME_A_COFFEE_DONT_ASK_AGAIN_KEY] ?: false
+            preferences[BUY_ME_A_COFFEE_DONT_ASK_AGAIN_KEY] ?: true
         }
 
     val buyMeACoffeeNextPromptOpenCount: Flow<Int> = context.dataStore.data
@@ -330,7 +331,7 @@ class PreferencesManager(private val context: Context) {
 
     val showFleetOverview: Flow<Boolean> = context.dataStore.data
         .map { preferences ->
-            preferences[SHOW_FLEET_OVERVIEW_KEY] ?: false
+            preferences[SHOW_FLEET_OVERVIEW_KEY] ?: true
         }
 
     val documentExpirationRemindersEnabled: Flow<Boolean> = context.dataStore.data
@@ -695,6 +696,17 @@ class PreferencesManager(private val context: Context) {
                 preferences[ACTIVE_TRIP_LAST_LAT_KEY] = lat
                 preferences[ACTIVE_TRIP_LAST_LNG_KEY] = lng
             }
+        }
+    }
+
+    val defaultFleetSeeded: Flow<Boolean> = context.dataStore.data
+        .map { preferences ->
+            preferences[DEFAULT_FLEET_SEEDED_KEY] ?: false
+        }
+
+    suspend fun setDefaultFleetSeeded(seeded: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[DEFAULT_FLEET_SEEDED_KEY] = seeded
         }
     }
 

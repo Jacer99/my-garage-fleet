@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BuildCircle
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material.icons.outlined.LocalGasStation
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -88,23 +93,33 @@ fun VehicleCard(
         else emptyList()
     }
 
-    val accentColor = vehicle.themeColor?.let { Color(it) }
+    val accentColor = vehicle.themeColor?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
 
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onClick),
-        border = accentColor?.let {
-            BorderStroke(1.5.dp, it.copy(alpha = 0.5f))
-        },
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.22f)),
     ) {
         Column {
             with(sharedTransitionScope) {
+                val heroGradient = Brush.linearGradient(
+                    colors = listOf(
+                        accentColor.copy(alpha = 0.24f),
+                        accentColor.copy(alpha = 0.08f),
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(21f / 9f)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .aspectRatio(if (effectiveImageFiles.isNotEmpty()) 21f / 9f else 3.2f)
+                        .background(heroGradient)
                         .sharedElement(
                             rememberSharedContentState(key = "vehicle-image-${vehicle.id}"),
                             animatedVisibilityScope = animatedVisibilityScope,
@@ -163,47 +178,96 @@ fun VehicleCard(
                             }
                         }
                     } else {
-                        Icon(
-                            imageVector = if (vehicle.isMotorcycle) Icons.Outlined.TwoWheeler else Icons.Outlined.DirectionsCar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (vehicle.make.isNotBlank()) {
-                        BrandEmblem(
-                            make = vehicle.make,
-                            vehicleType = vehicle.vehicleType,
-                            size = 36.dp,
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = vehicleLabel(vehicle),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        if (vehicle.trim.isNotBlank()) {
-                            Text(
-                                text = vehicle.trim,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(56.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (vehicle.make.isNotBlank()) {
+                                            BrandEmblem(
+                                                make = vehicle.make,
+                                                vehicleType = vehicle.vehicleType,
+                                                size = 38.dp,
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = if (vehicle.isMotorcycle) Icons.Outlined.TwoWheeler else Icons.Outlined.DirectionsCar,
+                                                contentDescription = null,
+                                                tint = accentColor,
+                                                modifier = Modifier.size(28.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = vehicleLabel(vehicle),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    if (vehicle.trim.isNotBlank()) {
+                                        Text(
+                                            text = vehicle.trim,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                if (effectiveImageFiles.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (vehicle.make.isNotBlank()) {
+                            BrandEmblem(
+                                make = vehicle.make,
+                                vehicleType = vehicle.vehicleType,
+                                size = 36.dp,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = vehicleLabel(vehicle),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            if (vehicle.trim.isNotBlank()) {
+                                Text(
+                                    text = vehicle.trim,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     val mileageText = latestMileage?.let { UnitConverter.formatDistance(it, unitSystem) } ?: stringResource(R.string.vehicle_card_no_mileage)
@@ -214,6 +278,16 @@ fun VehicleCard(
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClick = onUpdateMileage,
                     )
+
+                    if (onOpenReminders != null) {
+                        StatChip(
+                            text = stringResource(R.string.tab_schedule),
+                            icon = Icons.Outlined.BuildCircle,
+                            containerColor = accentColor.copy(alpha = 0.14f),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            onClick = onOpenReminders,
+                        )
+                    }
 
                     if (avgMpg != null && avgMpg > 0.0) {
                         StatChip(
@@ -243,7 +317,7 @@ fun VehicleCard(
                         )
                     }
                 }
-                
+
                 if (fuelEntries.size >= 2) {
                     Spacer(modifier = Modifier.height(12.dp))
                     FuelTrendChart(
@@ -279,7 +353,7 @@ private fun StatChip(
             onClick = onClick,
             color = containerColor,
             contentColor = contentColor,
-            shape = MaterialTheme.shapes.extraSmall,
+            shape = CircleShape,
             modifier = modifier,
         ) {
             StatChipContent(text = text, icon = icon, contentColor = contentColor)
@@ -288,7 +362,7 @@ private fun StatChip(
         Surface(
             color = containerColor,
             contentColor = contentColor,
-            shape = MaterialTheme.shapes.extraSmall,
+            shape = CircleShape,
             modifier = modifier,
         ) {
             StatChipContent(text = text, icon = icon, contentColor = contentColor)
@@ -303,20 +377,20 @@ private fun StatChipContent(
     contentColor: Color,
 ) {
     Row(
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(15.dp),
             tint = contentColor,
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }

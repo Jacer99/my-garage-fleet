@@ -202,7 +202,15 @@ private fun DashboardContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Vectura Garage") },
+                title = {
+                    Column {
+                        Text(
+                            text = "My Garage",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
@@ -212,7 +220,12 @@ private fun DashboardContent(
         },
         floatingActionButton = {
             if (selectedTab == 0) {
-                FloatingActionButton(onClick = onAddVehicle) {
+                FloatingActionButton(
+                    onClick = onAddVehicle,
+                    shape = RoundedCornerShape(20.dp),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.vehicle_add_title))
                 }
             }
@@ -266,8 +279,8 @@ private fun DashboardContent(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .verticalScrollbar(listState),
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = FabListBottomPadding),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = FabListBottomPadding),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
                                 if (showFleetOverview) {
                                     item(key = "fleet_summary") {

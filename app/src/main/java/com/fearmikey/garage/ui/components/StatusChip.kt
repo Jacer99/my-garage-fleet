@@ -36,6 +36,8 @@ fun StatusChip(status: ReminderStatus, modifier: Modifier = Modifier) {
         onClick = {},
         enabled = false,
         modifier = modifier,
+        shape = CircleShape,
+        border = null,
         label = { ChipLabel(label) },
         leadingIcon = {
             Box(
@@ -46,6 +48,7 @@ fun StatusChip(status: ReminderStatus, modifier: Modifier = Modifier) {
             )
         },
         colors = AssistChipDefaults.assistChipColors(
+            disabledContainerColor = color.copy(alpha = 0.14f),
             disabledLabelColor = MaterialTheme.colorScheme.onSurface,
             disabledLeadingIconContentColor = color,
         ),

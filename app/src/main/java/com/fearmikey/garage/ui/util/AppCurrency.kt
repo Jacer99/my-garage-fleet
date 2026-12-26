@@ -48,9 +48,10 @@ data class AppCurrency(
         val THB = AppCurrency("THB", "฿", "Thai Baht")
         val AED = AppCurrency("AED", "AED", "UAE Dirham")
         val SAR = AppCurrency("SAR", "SAR", "Saudi Riyal")
+        val TND = AppCurrency("TND", "DT", "Tunisian Dinar")
 
         val SUPPORTED_CURRENCIES = listOf(
-            USD, EUR, GBP, CAD, AUD, JPY, CNY, INR, PKR, CHF, BRL, MXN,
+            TND, EUR, USD, GBP, CAD, AUD, JPY, CNY, INR, PKR, CHF, BRL, MXN,
             SEK, NOK, DKK, PLN, NZD, SGD, HKD, ZAR, KRW, TRY,
             PHP, IDR, CZK, HUF, ILS, THB, AED, SAR
         )
@@ -59,7 +60,7 @@ data class AppCurrency(
          * Currencies written after the amount in every app language: "138.00 zł", never "zł138.00"
          * (issue #150). All others keep the placement of the app language.
          */
-        private val SYMBOL_AFTER_AMOUNT = listOf(PLN, CZK, HUF, SEK, NOK, DKK)
+        private val SYMBOL_AFTER_AMOUNT = listOf(TND, PLN, CZK, HUF, SEK, NOK, DKK)
 
         /**
          * Whether [symbol] belongs to a [SYMBOL_AFTER_AMOUNT] currency. The symbol is enough: no other

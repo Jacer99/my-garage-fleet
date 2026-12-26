@@ -38,6 +38,7 @@ class MaintenanceCategorySplitSpec : AutoMigrationSpec {
                 "Engine air filter replacement",
                 "Cabin & Engine Air Filters",
                 "Cabin Air Filter & HV Battery Duct Check",
+                "Fuel filter / strainer service",
             ),
             "ENGINE" to listOf(
                 "Spark plug replacement",
@@ -45,6 +46,9 @@ class MaintenanceCategorySplitSpec : AutoMigrationSpec {
                 "Valve clearance check",
                 "Ignition, Spark Plugs & Distributer",
                 "V-Belts & Tensioner Check",
+                "Timing chain & water pump inspection",
+                "Timing belt kit & water pump",
+                "Water pump & thermostat housing check",
             ),
             "BODY" to listOf(
                 "Rust prevention",
@@ -56,10 +60,14 @@ class MaintenanceCategorySplitSpec : AutoMigrationSpec {
                 "Chain & sprocket replacement",
                 "Clutch & throttle cable adjustment",
                 "Chain Clean, Lube & Slack Check",
+                "Clutch & release bearing inspection",
+                "Clutch & hydraulic fluid check",
             ),
             "SUSPENSION" to listOf(
                 "Chassis Greasing & Ball Joints",
                 "Chassis & Steering Greasing",
+                "Suspension, bushings & ball joints check",
+                "Suspension, bushings & turbo check",
             ),
         )
     }
