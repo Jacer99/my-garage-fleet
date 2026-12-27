@@ -18,7 +18,7 @@
     <string name="settings_appearance_summary">App theme, Pure Black AMOLED, Dynamic Color, accent colors, and vehicle tinting</string>
     <string name="settings_reminders_summary">Document expirations, maintenance notice windows, and notification permissions</string>
     <string name="settings_header_data">Data &amp; Synchronization</string>
-    <string name="settings_data_summary">Export/import backups, local auto-backup, WebDAV cloud sync, LubeLogger, clear data</string>
+    <string name="settings_data_summary">Google Drive backup, export/import, local auto-backup, WebDAV, LubeLogger</string>
     <string name="settings_header_app_info">App Information</string>
     <string name="settings_about_title">About Vectura Garage</string>
     <string name="settings_version">Version %1$s</string>

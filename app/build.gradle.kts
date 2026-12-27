@@ -38,6 +38,15 @@ android {
         versionName = "1.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val gdriveClientId = (findProperty("GOOGLE_DRIVE_CLIENT_ID") as? String)
+            ?: System.getenv("GOOGLE_DRIVE_CLIENT_ID")
+            ?: ""
+        val gdriveClientSecret = (findProperty("GOOGLE_DRIVE_CLIENT_SECRET") as? String)
+            ?: System.getenv("GOOGLE_DRIVE_CLIENT_SECRET")
+            ?: ""
+        buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", "\"${gdriveClientId.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "GOOGLE_DRIVE_CLIENT_SECRET", "\"${gdriveClientSecret.replace("\"", "\\\"")}\"")
     }
 
     buildTypes {

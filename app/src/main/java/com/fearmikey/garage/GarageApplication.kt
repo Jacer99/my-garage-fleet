@@ -51,6 +51,9 @@ class GarageApplication : Application(), Configuration.Provider {
     lateinit var defaultFleetSeeder: com.fearmikey.garage.data.local.DefaultFleetSeeder
 
     @Inject
+    lateinit var googleDrivePreferencesManager: com.fearmikey.garage.data.local.GoogleDrivePreferencesManager
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -74,6 +77,12 @@ class GarageApplication : Application(), Configuration.Provider {
             tripUnitNormalizer.normalizeLegacyTrips()
             val cloudSyncEnabled = cloudBackupPreferencesManager.cloudSyncEnabled.first()
             CloudBackupScheduler.scheduleOrCancel(this@GarageApplication, enabled = cloudSyncEnabled)
+            val gdriveAuto = googleDrivePreferencesManager.connected.first() &&
+                googleDrivePreferencesManager.autoBackupEnabled.first()
+            com.fearmikey.garage.notification.GoogleDriveBackupScheduler.scheduleOrCancel(
+                this@GarageApplication,
+                enabled = gdriveAuto,
+            )
             val garageSync = garageSyncPreferences.current()
             val syncOn = garageSync.enabled && garageSync.configured
             GarageSyncScheduler.scheduleOrCancel(this@GarageApplication, enabled = syncOn)

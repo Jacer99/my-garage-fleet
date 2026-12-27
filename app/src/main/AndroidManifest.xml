@@ -107,6 +107,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="vecturagarage" android:host="connect" />
             </intent-filter>
+            <!-- Returns the user straight back to Settings after browser-based Google Drive OAuth sign-in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mygaragefleet" android:host="gdrive-auth-complete" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

@@ -95,6 +95,15 @@ data class SettingsUiState(
     val pairedObdDevices: List<ObdDevice> = emptyList(),
     val bleObdDevices: List<ObdDevice> = emptyList(),
     val isObdBleScanning: Boolean = false,
+    val googleDriveConnected: Boolean = false,
+    val googleDriveAccountEmail: String = "",
+    val googleDriveAutoBackupEnabled: Boolean = false,
+    val googleDriveClientId: String = "",
+    val googleDriveClientSecretSet: Boolean = false,
+    val googleDriveLastBackupTimestamp: Long? = null,
+    val googleDriveLastBackupError: String? = null,
+    val isGoogleDriveWorking: Boolean = false,
+    val googleDriveRemoteBackup: com.fearmikey.garage.data.repository.RemoteDriveBackupInfo? = null,
 )
 
 @HiltViewModel
@@ -113,6 +122,12 @@ class SettingsViewModel @Inject constructor(
     private val garageSyncPreferences: com.fearmikey.garage.data.sync.GarageSyncPreferences? = null,
     /** Null only in tests. */
     private val tripUnitNormalizer: com.fearmikey.garage.data.trip.TripUnitNormalizer? = null,
+    /** Null only in tests that don't exercise Google Drive backup. */
+    private val googleDrivePreferencesManager: com.fearmikey.garage.data.local.GoogleDrivePreferencesManager? = null,
+    /** Null only in tests that don't exercise Google Drive backup. */
+    private val googleDriveAuthManager: com.fearmikey.garage.data.remote.gdrive.GoogleDriveAuthManager? = null,
+    /** Null only in tests that don't exercise Google Drive backup. */
+    private val googleDriveBackupRepository: com.fearmikey.garage.data.repository.GoogleDriveBackupRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -301,6 +316,39 @@ class SettingsViewModel @Inject constructor(
             }
         }
         _uiState.update { it.copy(webdavPasswordSet = !cloudBackupPreferencesManager.getWebdavPassword().isNullOrBlank()) }
+        googleDrivePreferencesManager?.let { gdrive ->
+            _uiState.update {
+                it.copy(
+                    googleDriveClientId = gdrive.getClientId(),
+                    googleDriveClientSecretSet = gdrive.getClientSecret().isNotBlank(),
+                )
+            }
+            viewModelScope.launch {
+                gdrive.connected.collect { connected ->
+                    _uiState.update { it.copy(googleDriveConnected = connected) }
+                }
+            }
+            viewModelScope.launch {
+                gdrive.accountEmail.collect { email ->
+                    _uiState.update { it.copy(googleDriveAccountEmail = email) }
+                }
+            }
+            viewModelScope.launch {
+                gdrive.autoBackupEnabled.collect { enabled ->
+                    _uiState.update { it.copy(googleDriveAutoBackupEnabled = enabled) }
+                }
+            }
+            viewModelScope.launch {
+                gdrive.lastBackupTimestamp.collect { ts ->
+                    _uiState.update { it.copy(googleDriveLastBackupTimestamp = ts) }
+                }
+            }
+            viewModelScope.launch {
+                gdrive.lastBackupError.collect { err ->
+                    _uiState.update { it.copy(googleDriveLastBackupError = err) }
+                }
+            }
+        }
         refreshNotificationPermissionState()
     }
 
@@ -544,8 +592,10 @@ class SettingsViewModel @Inject constructor(
             
             lubeLoggerCredentialsManager.clearCredentials()
             cloudBackupPreferencesManager.clearAll()
+            googleDrivePreferencesManager?.clearAll()
             
             com.fearmikey.garage.notification.CloudBackupScheduler.scheduleOrCancel(context, false)
+            com.fearmikey.garage.notification.GoogleDriveBackupScheduler.scheduleOrCancel(context, false)
             val workManager = androidx.work.WorkManager.getInstance(context)
             workManager.cancelUniqueWork("LubeLoggerSync")
             workManager.cancelUniqueWork("LubeLoggerPeriodicSync")
@@ -728,6 +778,137 @@ class SettingsViewModel @Inject constructor(
                     }
                     if (host != null) localNetwork.ask(host) { testConnection(url, username, password) }
                 }
+            }
+        }
+    }
+
+    fun signInGoogleDrive(
+        clientId: String,
+        clientSecret: String,
+        openBrowser: (String) -> Unit,
+        onConnected: () -> Unit = {},
+    ) {
+        val prefs = googleDrivePreferencesManager ?: return
+        val auth = googleDriveAuthManager ?: return
+        viewModelScope.launch {
+            val effectiveSecret = clientSecret.trim().ifBlank { prefs.getClientSecret() }
+            _uiState.update {
+                it.copy(
+                    isGoogleDriveWorking = true,
+                    message = null,
+                    googleDriveClientId = clientId.trim(),
+                    googleDriveClientSecretSet = effectiveSecret.isNotBlank(),
+                )
+            }
+            when (val res = auth.signIn(clientId, effectiveSecret, openBrowser)) {
+                is com.fearmikey.garage.data.remote.gdrive.GoogleDriveAuthResult.Success -> {
+                    prefs.setAutoBackupEnabled(true)
+                    com.fearmikey.garage.notification.GoogleDriveBackupScheduler.scheduleOrCancel(context, enabled = true)
+                    _uiState.update {
+                        it.copy(
+                            isGoogleDriveWorking = false,
+                            googleDriveClientId = prefs.getClientId(),
+                            googleDriveClientSecretSet = prefs.getClientSecret().isNotBlank(),
+                            message = "Connected to Google Drive as ${res.email}",
+                        )
+                    }
+                    onConnected()
+                }
+                is com.fearmikey.garage.data.remote.gdrive.GoogleDriveAuthResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isGoogleDriveWorking = false,
+                            message = res.message,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun setGoogleDriveAutoBackupEnabled(enabled: Boolean) {
+        val prefs = googleDrivePreferencesManager ?: return
+        viewModelScope.launch {
+            prefs.setAutoBackupEnabled(enabled)
+            com.fearmikey.garage.notification.GoogleDriveBackupScheduler.scheduleOrCancel(context, enabled = enabled)
+            if (enabled) {
+                com.fearmikey.garage.notification.GoogleDriveBackupScheduler.enqueueAfterEdit(context)
+            }
+        }
+    }
+
+    fun backupToGoogleDriveNow() {
+        val repo = googleDriveBackupRepository ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGoogleDriveWorking = true, message = null) }
+            when (val result = repo.backupNow()) {
+                BackupResult.Success -> _uiState.update {
+                    it.copy(isGoogleDriveWorking = false, message = "Backed up to Google Drive (My Garage Fleet)")
+                }
+                is BackupResult.Failure -> _uiState.update {
+                    it.copy(isGoogleDriveWorking = false, message = "Google Drive backup failed: ${result.message}")
+                }
+            }
+        }
+    }
+
+    fun prepareGoogleDriveRestore() {
+        val repo = googleDriveBackupRepository ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGoogleDriveWorking = true, message = null) }
+            when (val check = repo.checkRemoteBackup()) {
+                is com.fearmikey.garage.data.repository.RemoteDriveCheckResult.Found -> _uiState.update {
+                    it.copy(isGoogleDriveWorking = false, googleDriveRemoteBackup = check.info)
+                }
+                com.fearmikey.garage.data.repository.RemoteDriveCheckResult.NotFound -> _uiState.update {
+                    it.copy(
+                        isGoogleDriveWorking = false,
+                        message = "No backup found yet in Google Drive (My Garage Fleet/garage-backup.zip)",
+                    )
+                }
+                is com.fearmikey.garage.data.repository.RemoteDriveCheckResult.Failure -> _uiState.update {
+                    it.copy(isGoogleDriveWorking = false, message = check.message)
+                }
+            }
+        }
+    }
+
+    fun dismissGoogleDriveRestorePrompt() {
+        _uiState.update { it.copy(googleDriveRemoteBackup = null) }
+    }
+
+    fun confirmGoogleDriveRestore() {
+        val repo = googleDriveBackupRepository ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGoogleDriveWorking = true, googleDriveRemoteBackup = null, message = null) }
+            when (val result = repo.restoreLatestBackup()) {
+                BackupResult.Success -> _uiState.update {
+                    it.copy(isGoogleDriveWorking = false, importSucceeded = true)
+                }
+                is BackupResult.Failure -> _uiState.update {
+                    val message = context.getString(R.string.msg_import_failed, result.message)
+                    if (result.restartRequired) {
+                        it.copy(isGoogleDriveWorking = false, importFailedRestartMessage = message)
+                    } else {
+                        it.copy(isGoogleDriveWorking = false, message = message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun disconnectGoogleDrive(clearOAuthClient: Boolean = false) {
+        val auth = googleDriveAuthManager ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGoogleDriveWorking = true, message = null) }
+            com.fearmikey.garage.notification.GoogleDriveBackupScheduler.scheduleOrCancel(context, enabled = false)
+            auth.disconnect(clearOAuthClient = clearOAuthClient)
+            _uiState.update {
+                it.copy(
+                    isGoogleDriveWorking = false,
+                    googleDriveRemoteBackup = null,
+                    message = "Disconnected from Google Drive",
+                )
             }
         }
     }

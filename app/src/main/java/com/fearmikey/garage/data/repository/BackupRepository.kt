@@ -186,22 +186,36 @@ class BackupRepository @Inject constructor(
      * state referencing the old database files must not be reused.
      */
     suspend fun importBackup(sourceUri: Uri): BackupResult = withContext(Dispatchers.IO) {
+        val inputStream = context.contentResolver.openInputStream(sourceUri)
+            ?: return@withContext BackupResult.Failure(context.getString(R.string.backup_error_open_file))
+        importBackupStream(inputStream)
+    }
+
+    /**
+     * Imports a previously exported zip from a local [source] file (e.g. downloaded from Google Drive),
+     * overwriting the current database and image library.
+     */
+    suspend fun importBackupFromFile(source: File): BackupResult = withContext(Dispatchers.IO) {
+        if (!source.exists() || !source.canRead()) {
+            return@withContext BackupResult.Failure(context.getString(R.string.backup_error_open_file))
+        }
+        importBackupStream(source.inputStream())
+    }
+
+    private fun importBackupStream(inputStream: java.io.InputStream): BackupResult {
         val stagingDir = File(context.cacheDir, STAGING_DIR_NAME)
         val imagesDir = imageStorageManager.imagesDir
         val newImagesDir = File(imagesDir.parentFile, imagesDir.name + ".restore")
         var databaseClosed = false
-        try {
+        return try {
             stagingDir.deleteRecursively()
             stagingDir.mkdirs()
-
-            val inputStream = context.contentResolver.openInputStream(sourceUri)
-                ?: return@withContext BackupResult.Failure(context.getString(R.string.backup_error_open_file))
 
             ZipInputStream(inputStream.buffered()).use { zip ->
                 var entry: ZipEntry? = zip.nextEntry
                 while (entry != null) {
                     val outFile = resolveZipEntryFile(stagingDir, entry.name)
-                        ?: return@withContext BackupResult.Failure(
+                        ?: return BackupResult.Failure(
                             context.getString(R.string.backup_error_invalid_entry, entry.name)
                         )
                     if (entry.isDirectory) {
@@ -217,7 +231,7 @@ class BackupRepository @Inject constructor(
 
             val stagedDb = File(stagingDir, GARAGE_DATABASE_NAME)
             if (!stagedDb.exists()) {
-                return@withContext BackupResult.Failure(context.getString(R.string.backup_error_missing_db))
+                return BackupResult.Failure(context.getString(R.string.backup_error_missing_db))
             }
 
             // Guard against restoring a backup that was taken with a newer
@@ -230,10 +244,10 @@ class BackupRepository @Inject constructor(
             val backupVersion = try {
                 readSchemaVersion(stagedDb)
             } catch (_: SQLiteException) {
-                return@withContext BackupResult.Failure(context.getString(R.string.backup_error_unreadable_db))
+                return BackupResult.Failure(context.getString(R.string.backup_error_unreadable_db))
             }
             if (backupVersion > GARAGE_DATABASE_VERSION) {
-                return@withContext BackupResult.Failure(context.getString(R.string.backup_error_newer_version))
+                return BackupResult.Failure(context.getString(R.string.backup_error_newer_version))
             }
 
             // Copy the images first: if that fails, the live database hasn't been touched yet.
@@ -274,7 +288,7 @@ class BackupRepository @Inject constructor(
                     val saved = File(rollbackDir, dbFile.name)
                     if (saved.exists()) runCatching { saved.copyTo(dbFile, overwrite = true) } else dbFile.delete()
                 }
-                return@withContext BackupResult.Failure(
+                return BackupResult.Failure(
                     e.message ?: context.getString(R.string.backup_error_import_unknown),
                     restartRequired = true,
                 )

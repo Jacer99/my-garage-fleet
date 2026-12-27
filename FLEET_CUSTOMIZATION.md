@@ -15,6 +15,7 @@ Built on top of **[Vectura Garage](https://github.com/fearmikey/Vectura-Garage)*
 ## Defaults & UI
 - **Metric units** (`km`, `L`, `L/100km`, `bar`, `mm`) & **Tunisian Dinar (`TND` / `DT`)** by default (configurable in Settings).
 - **Next Up Priority Planner:** Replaces the Driver's License dashboard tab with a unified **Next Up** screen across both cars, grouping upcoming and overdue maintenance by **High / Mid / Low** importance with quick vehicle & priority filters and one-tap jump to the car's schedule.
+- **Google Drive Backup & Restore (100% FOSS):** Built into **Settings → Data & Synchronization** using OAuth 2.0 + PKCE (`drive.file` scope only) and Google Drive REST API v3 over OkHttp (zero Google Play Services). Backs up `My Garage Fleet/garage-backup.zip` automatically after changes & daily, and restores onto any phone with one tap. Optional `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET` GitHub Actions secrets pre-fill builds automatically.
 - **Material 3 Expressive** visual refresh: generous rounded containers (`24–32 dp`), expressive typography & spring navigation transitions, color-tinted vehicle hero cards with brand emblems, tonal Fleet Overview tiles, and Schedule status summary strip.
 
 ## Build & Install

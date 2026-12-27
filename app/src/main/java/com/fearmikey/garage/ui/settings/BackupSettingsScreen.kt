@@ -69,6 +69,7 @@ fun BackupSettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showCloudBackupDialog by remember { mutableStateOf(false) }
+    var showGoogleDriveDialog by remember { mutableStateOf(false) }
     var showLubeLoggerDialog by remember { mutableStateOf(false) }
     var showLocalBackupDialog by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
@@ -202,6 +203,16 @@ fun BackupSettingsScreen(
 
             item {
                 SettingsCategoryHeader(stringResource(R.string.backup_header_cloud))
+            }
+            item {
+                GoogleDriveBackupCard(
+                    uiState = uiState,
+                    onOpenSetup = { showGoogleDriveDialog = true },
+                    onToggleAutoBackup = { viewModel.setGoogleDriveAutoBackupEnabled(it) },
+                    onBackupNow = { viewModel.backupToGoogleDriveNow() },
+                    onRestoreNow = { viewModel.prepareGoogleDriveRestore() },
+                    onDisconnect = { viewModel.disconnectGoogleDrive() },
+                )
             }
             item {
                 WebDavStatusItem(
@@ -382,6 +393,40 @@ fun BackupSettingsScreen(
             },
             onTestConnection = { url, username, password -> viewModel.testConnection(url, username, password) },
             onDismissRequest = { showCloudBackupDialog = false },
+        )
+    }
+
+    if (showGoogleDriveDialog) {
+        GoogleDriveConfigDialog(
+            uiState = uiState,
+            onSignIn = { clientId, clientSecret ->
+                viewModel.signInGoogleDrive(
+                    clientId = clientId,
+                    clientSecret = clientSecret,
+                    openBrowser = { authUrl ->
+                        runCatching {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                Uri.parse(authUrl),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        }.onFailure {
+                            viewModel.showMessage("Could not open browser for Google sign-in")
+                        }
+                    },
+                    onConnected = { showGoogleDriveDialog = false },
+                )
+            },
+            onDisconnect = { viewModel.disconnectGoogleDrive() },
+            onDismissRequest = { showGoogleDriveDialog = false },
+        )
+    }
+
+    uiState.googleDriveRemoteBackup?.let { remoteBackup ->
+        GoogleDriveRestoreConfirmDialog(
+            remoteBackup = remoteBackup,
+            onConfirm = { viewModel.confirmGoogleDriveRestore() },
+            onDismissRequest = { viewModel.dismissGoogleDriveRestorePrompt() },
         )
     }
 

@@ -29,6 +29,8 @@ class AutoBackupManager @Inject constructor(
     private val backupRepository: BackupRepository,
     private val cloudBackupPreferencesManager: CloudBackupPreferencesManager,
     private val lubeLoggerCredentialsManager: LubeLoggerCredentialsManager,
+    /** Null only in unit tests that don't configure Google Drive. */
+    private val googleDrivePreferencesManager: com.fearmikey.garage.data.local.GoogleDrivePreferencesManager? = null,
 ) {
     private val scope = CoroutineScope(Dispatchers.IO)
     private var debounceJob: Job? = null
@@ -94,6 +96,17 @@ class AutoBackupManager @Inject constructor(
         debounceJob = scope.launch {
             delay(1500)
             performAutoBackup()
+            enqueueGoogleDriveBackupIfEnabled()
+        }
+    }
+
+    private suspend fun enqueueGoogleDriveBackupIfEnabled() {
+        val gdrive = googleDrivePreferencesManager ?: return
+        val enabled = runCatching {
+            gdrive.connected.first() && gdrive.autoBackupEnabled.first()
+        }.getOrDefault(false)
+        if (enabled) {
+            com.fearmikey.garage.notification.GoogleDriveBackupScheduler.enqueueAfterEdit(context)
         }
     }
 

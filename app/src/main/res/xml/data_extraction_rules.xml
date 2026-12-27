@@ -30,6 +30,7 @@
         <exclude domain="sharedpref" path="lubelogger_credentials.xml" />
         <exclude domain="sharedpref" path="cloud_backup_secure_prefs.xml" />
         <exclude domain="sharedpref" path="garage_server_sync_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="google_drive_secure_prefs.xml" />
         <!-- Holds the per-install sync device id: a new phone must register as a new device. -->
         <exclude domain="file" path="datastore/garage_server_sync.preferences_pb" />
         <!-- Car Bluetooth devices for automatic trips: tied to this phone's pairing, and the
